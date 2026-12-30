@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدرّس تكيّفي — موديول تفاعلي يتغيّر حسب إجاباتك</title>
+<meta name="description" content="موديول تفاعلي بمدرّس تكيّفي: يشرح، يحطك في مهمة، يكتشف الغلط ويشرح سببه، يديك تلميح قبل الإجابة، ويرجع للمفاهيم اللي تعثّرت فيها بمهمة مختلفة.">
+<style>
+:root{
+  --bg:#f4f6fb; --card:#fff; --ink:#141a2e; --muted:#5b6478; --line:#e2e7f2;
+  --acc:#1e3a8a; --acc2:#2563eb; --soft:#e8eefc; --ok:#0f766e; --okbg:#d9f5ef;
+  --bad:#b91c1c; --badbg:#fee2e2; --warnbg:#fff7e6; --warn:#92400e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16.5px;line-height:1.75;
+  font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic","Dubai",Arial,sans-serif}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+header.top{background:linear-gradient(135deg,#0f172a,#1e3a8a 55%,#2563eb);color:#fff;padding:26px 0 30px}
+.badge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);
+  font-size:.74rem;font-weight:700;padding:4px 11px;border-radius:999px;margin-bottom:11px}
+header.top h1{margin:0 0 8px;font-size:1.55rem;line-height:1.45}
+header.top p{margin:0;color:#c7d2fe;font-size:.95rem;max-width:64ch}
+.notice{background:#eef6ff;border:1px solid #bfdbfe;color:#123a63;border-radius:14px;padding:12px 16px;
+  font-size:.87rem;margin:16px 0 0}
+main{padding:20px 0 44px}
+.grid{display:grid;grid-template-columns:1.6fr .9fr;gap:18px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 26px rgba(20,40,90,.06)}
+.pad{padding:20px 22px;margin-bottom:14px}
+.pad h2{margin:0 0 10px;font-size:1.12rem;line-height:1.5}
+.lead{margin:0 0 12px;font-size:.95rem;color:#2b3550}
+.tag{display:inline-block;background:var(--soft);color:var(--acc);font-size:.74rem;font-weight:700;
+  padding:3px 10px;border-radius:999px;margin-bottom:8px}
+.facts{margin:0 0 16px;padding-inline-start:18px;font-size:.9rem;color:var(--muted)}
+.btn{font:inherit;font-size:.9rem;font-weight:700;border-radius:11px;padding:9px 18px;cursor:pointer;
+  border:1.5px solid transparent}
+.btn.primary{background:var(--acc);color:#fff}
+.btn.primary:hover{background:#152a63}
+.btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--acc2);color:var(--acc2)}
+.btn.big{padding:12px 26px;font-size:.98rem}
+.btn:focus-visible,.option:focus-visible,.bucket:focus-visible,.mini:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.btn:disabled{opacity:.55;cursor:default}
+.options{display:grid;gap:10px;margin:6px 0 4px}
+.option{display:flex;gap:11px;align-items:flex-start;text-align:right;font:inherit;font-size:.94rem;
+  background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:12px 14px;cursor:pointer;transition:.14s}
+.option:hover{border-color:var(--acc2);background:#f8faff}
+.option.sel{border-color:var(--acc2);background:var(--soft);box-shadow:0 0 0 3px #dbeafe}
+.oi{flex:0 0 24px;height:24px;border-radius:8px;background:var(--soft);color:var(--acc);display:grid;
+  place-items:center;font-size:.8rem;font-weight:800;margin-top:2px}
+.ordering{list-style:none;margin:6px 0;padding:0;display:grid;gap:9px}
+.ordering li{display:flex;align-items:center;gap:10px;background:#f8faff;border:1.5px solid var(--line);
+  border-radius:12px;padding:10px 12px}
+.pos{flex:0 0 22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;display:grid;
+  place-items:center;font-size:.75rem;font-weight:800}
+.otext{flex:1;font-size:.92rem}
+.mini{font:inherit;font-size:.7rem;line-height:1;background:#fff;border:1.4px solid var(--line);
+  border-radius:8px;padding:6px 8px;cursor:pointer}
+.mini:hover{border-color:var(--acc2);color:var(--acc2)}
+.classify{display:grid;gap:12px;margin:8px 0}
+.crow{border:1.5px solid var(--line);border-radius:13px;padding:11px 13px;background:#fbfcff}
+.ctext{font-size:.92rem;margin-bottom:8px}
+.buckets{display:flex;gap:7px;flex-wrap:wrap}
+.bucket{font:inherit;font-size:.82rem;font-weight:700;background:#fff;border:1.4px solid var(--line);
+  border-radius:999px;padding:6px 13px;cursor:pointer}
+.bucket:hover{border-color:var(--acc2)}
+.bucket.sel{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.hintbox{display:none;margin-top:12px;background:var(--warnbg);border:1px solid #fcd34d;color:#5b3a05;
+  border-radius:11px;padding:10px 13px;font-size:.88rem}
+.hintbox.show{display:block}
+.banner{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:12px;padding:10px 14px;
+  font-size:.86rem;margin-bottom:12px}
+.feedback .fb{display:grid;gap:2px;border-radius:12px;padding:11px 14px;margin-bottom:9px;font-size:.9rem}
+.fb b{font-size:.86rem}
+.fb.ok{background:var(--okbg);color:#0b4f47}
+.fb.bad{background:var(--badbg);color:#7f1d1d}
+.fb.hint{background:var(--warnbg);color:#5b3a05}
+.fb.reveal{background:#e0e7ff;color:#1e3a8a}
+.fb.note{background:#f3f5fb;color:#33405e}
+.panel{padding:16px 18px;margin-bottom:14px}
+.panel h2{margin:0 0 3px;font-size:.98rem}
+.panel .sub{margin:0 0 11px;font-size:.79rem;color:var(--muted)}
+.phase{display:inline-block;font-size:.72rem;font-weight:800;border-radius:999px;padding:2px 10px;
+  background:var(--soft);color:var(--acc);margin-bottom:8px}
+.phase.review{background:#fff7ed;color:#9a3412}
+.phase.done{background:var(--okbg);color:var(--ok)}
+.concepts{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.concept{display:flex;gap:9px;align-items:flex-start}
+.concept .mark{flex:0 0 21px;height:21px;border-radius:50%;border:1.6px solid #cbd5e1;display:grid;
+  place-items:center;font-size:.72rem;color:var(--muted);margin-top:3px}
+.concept.mastered .mark,.concept.recovered .mark{background:var(--okbg);border-color:#5eead4;color:var(--ok)}
+.concept.shaky .mark,.concept.weak .mark{background:#fff7ed;border-color:#fdba74;color:#c2410c}
+.cbody b{display:block;font-size:.85rem;font-weight:700}
+.cstate{font-size:.76rem;color:var(--muted)}
+.concept.mastered .cstate,.concept.recovered .cstate{color:var(--ok)}
+.concept.shaky .cstate,.concept.weak .cstate{color:#c2410c}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:7px;max-height:300px;overflow-y:auto}
+.logrow{font-size:.8rem;color:#33405e;border-inline-start:3px solid var(--line);padding-inline-start:9px;line-height:1.55}
+.logrow.diag{border-color:#f97316}
+.logrow.plan{border-color:var(--acc2)}
+.logrow.hint{border-color:#eab308}
+.logrow.start{border-color:#94a3b8}
+.report{display:grid;gap:8px;margin:10px 0 4px}
+.rrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:1.4px solid var(--line);
+  border-radius:11px;padding:9px 12px;font-size:.88rem}
+.rrow .rname{font-weight:700}
+.rrow .rstate{font-size:.8rem;font-weight:800}
+.rrow .rmeta{grid-column:1 / -1;font-size:.76rem;color:var(--muted)}
+.rrow.mastered,.rrow.recovered{border-color:#99f6e4;background:#f0fdfa}
+.rrow.mastered .rstate,.rrow.recovered .rstate{color:var(--ok)}
+.rrow.shaky,.rrow.weak{border-color:#fed7aa;background:#fffbf5}
+.rrow.shaky .rstate,.rrow.weak .rstate{color:#c2410c}
+.rec{background:var(--soft);border-radius:12px;padding:11px 14px;font-size:.9rem;color:#1e3a8a;margin:12px 0 0}
+footer{text-align:center;color:#8a93a8;font-size:.8rem;padding:4px 16px 34px}
+
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <span class="badge">موديول تفاعلي · مدرّس تكيّفي</span>
+    <h1>من الهدف التعليمي للموديول التفاعلي — موديول بيتغيّر حسب إجاباتك</h1>
+    <p>٤ مفاهيم في تصميم التعلّم الإلكتروني. المدرّس بيشرح، ويحطك في مهمة، ولو غلطت بيقولك ليه ويديك تلميح قبل ما تجرب تاني. اللي تعثّرت فيه بيرجع له بمهمة مختلفة، واللي اتقنته من أول مرة بيتخطى.</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="notice">
+    <b>التكيّف حقيقي:</b> المسار مش ثابت — عدد المهام وترتيبها بيتحدد من إجاباتك أنت. خريطة المفاهيم وسجل القرارات على الجنب بيتحدثوا مع كل خطوة، والتقرير النهائي بيبني نفسه من تعثّرك. كل ده جوه الصفحة، بدون أي طلب خارجي.
+  </div>
+</div>
+
+<main>
+  <div class="wrap grid">
+    <div id="stage"></div>
+
+    <aside>
+      <section class="card panel">
+        <span class="phase" id="phase-badge">التعلّم</span>
+        <h2>خريطة المفاهيم</h2>
+        <p class="sub">حالة كل مفهوم بتتحدد من محاولاتك وتلميحاتك.</p>
+        <ul class="concepts" id="concepts"></ul>
+      </section>
+
+      <section class="card panel">
+        <h2>سجل قرارات المدرّس</h2>
+        <p class="sub">كل قرار تكيّفي اتخذه المحرّك، وسببه.</p>
+        <ul class="log" id="log"></ul>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  من إعداد فاطمة عبد الفتاح · موديول تجريبي يوضح التصميم التعليمي التكيّفي · ملف واحد بدون طلبات خارجية
+</footer>
+
+<script>
+/* ===== data.js ===== */
+/* data.js — محتوى الموديول: ٤ مفاهيم، ولكل مفهوم مهمة أساسية ومهمة مراجعة مختلفة */
+(function (root) {
+  'use strict';
+
+  var CONCEPTS = [
+    { id: 'c1', title: 'الهدف القابل للقياس', short: 'الهدف' },
+    { id: 'c2', title: 'تتابع التعلّم والتغذية الراجعة', short: 'التتابع' },
+    { id: 'c3', title: 'نوع التفاعل المناسب', short: 'التفاعل' },
+    { id: 'c4', title: 'SCORM وتتبّع الإتمام', short: 'التتبّع' }
+  ];
+
+  var LESSONS = {
+    c1: 'الهدف التعليمي القابل للقياس بيتكتب بفعل تلاحظه: «يختار»، «يصنّف»، «يرتّب»، «يقرر». «يفهم» و«يعرف» مش أفعال تشوفها، فمش تعرف تقيسها. وكل هدف محتاج شرط: كام موقف؟ نسبة نجاح قد إيه؟',
+    c2: 'التتابع اللي بيفرق: تقديم المفهوم ← تطبيق في موقف ← تغذية راجعة تربط القرار بالسبب ← تطبيق أصعب. لو التطبيق عدّى من غير تغذية راجعة، المتدرب مش هيعرف ليه قراره صح أو غلط.',
+    c3: 'التفاعل بيتختار على حسب الهدف: لو الهدف معرفة، سؤال قصير يكفي. لو الهدف سلوك في موقف، لازم قرار في سيناريو. موديول توعية ٥ دقايق مش هينفع معاه ٢٠ سؤال نهائي.',
+    c4: 'SCORM هو التغليف اللي بيخلي المنصة تعرف حالة المتدرب: ابدأ، إتمام، نتيجة. معنى «completed» بيتحدد من إعدادات الموديول والمنصة، مش معناه بالضرورة إنه جاوب كل حاجة صح. وقبل التغليف لازم تعرف إصدار SCORM اللي المنصة بتدعمه.'
+  };
+
+  /* المهام: نوع mcq أو order أو classify */
+  var TASKS = [
+    {
+      id: 't1', concept: 'c1', kind: 'mcq', phase: 'main',
+      prompt: 'اختار الهدف التعليمي القابل للقياس:',
+      options: [
+        { text: 'المتدرب يفهم أهمية التصيّد الاحتيالي', correct: false, why: '«يفهم» مش فعل تلاحظه. إزاي تعرف إنه فهم؟ مفيش دليل تشوفه أو تقيسه.', tag: 'فعل غير قابل للملاحظة' },
+        { text: 'المتدرب يختار القرار الصح في ٣ مواقف تصيّد من ٤', correct: true, why: 'فعل واضح (يختار) + شرط قياس (٣ من ٤). ده هدف تقدر تقيسه وتقيس نجاح الموديول بيه.' },
+        { text: 'المتدرب يعرف كل أنواع التصيّد', correct: false, why: '«يعرف» فعل داخلي، و«كل الأنواع» مفيش حد يقيسها. الهدف بقى واسع ومش قابل للقياس.', tag: 'فعل غير قابل للملاحظة + نطاق مفتوح' }
+      ],
+      hints: ['اسأل نفسك: إيه الدليل اللي هتشوفه على إن المتدرب وصل؟ لو مش لاقي دليل، الفعل مش قابل للقياس.'],
+      explain: 'الهدف القابل للقياس = فعل ملاحَظ + شرط. مثال: «يختار القرار الصح في ٣ من ٤ مواقف».'
+    },
+    {
+      id: 't2', concept: 'c2', kind: 'order', phase: 'main',
+      prompt: 'رتّب خطوات الموديول بالترتيب الصح (استخدم أزرار فوق/تحت):',
+      items: ['تقديم المفهوم في سطرين', 'تطبيق في موقف واقعي', 'تغذية راجعة تربط القرار بالسبب', 'تطبيق تاني أصعب'],
+      hints: ['التغذية الراجعة مكانها بعد التطبيق على طول، مش في آخر الموديول.'],
+      explain: 'تقديم ← تطبيق ← تغذية راجعة ← تطبيق أصعب. التغذية الراجعة بتتبني على القرار اللي المتدرب خده لسه.'
+    },
+    {
+      id: 't3', concept: 'c3', kind: 'classify', phase: 'main',
+      prompt: 'صنّف كل عنصر: هو هدف، ولا تطبيق، ولا تغذية راجعة؟ (اضغط على التصنيف لكل عنصر)',
+      buckets: ['هدف', 'تطبيق', 'تغذية راجعة'],
+      items: [
+        { text: '«المتدرب يبلّغ عن إيميل مشبوه في ٩ من ١٠ حالات»', answer: 0 },
+        { text: 'إيميل فيه رابط غريب والمتدرب يقرر: يفتح، يسأل، ولا يبلّغ', answer: 1 },
+        { text: '«القرار ده صح لأن المرسل دومين مش بتاع الشركة»', answer: 2 }
+      ],
+      hints: ['الهدف بيتكتب بصيغة «المتدرب + فعل»، والتطبيق موقف بياخد فيه قرار، والتغذية الراجعة تفسير ليه القرار صح أو غلط.'],
+      explain: 'الهدف = صيغة قياس. التطبيق = موقف وقرار. التغذية الراجعة = تفسير القرار.'
+    },
+    {
+      id: 't4', concept: 'c4', kind: 'mcq', phase: 'main',
+      prompt: 'المتدرب ظهر في المنصة بحالة «مكتمل». ده معناه إيه بالظبط؟',
+      options: [
+        { text: 'جاوب كل الأسئلة صح', correct: false, why: 'الإتمام مش الدرجة. ممكن يتم الموديول ودرجته ٦٠٪ — الحالتين منفصلين في SCORM.', tag: 'خلط بين الإتمام والدرجة' },
+        { text: 'الموديول بعت إشارة الإتمام حسب إعداداته والمنصة سجلتها', correct: true, why: 'الإتمام حالة بتبعتها الموديول للمنصة حسب شرط الإتمام اللي اتظبط (كل الشاشات، أو نسبة، أو إشارة يدوية).' },
+        { text: 'قعد المدة الكاملة للموديول', correct: false, why: 'الوقت بيتسجل لوحده، ومش هو شرط الإتمام. مفيش علاقة مباشرة بين المدة والحالة.', tag: 'خلط بين الوقت والإتمام' }
+      ],
+      hints: ['افصل بين تلات حاجات في SCORM: الحالة (completed)، الدرجة (score)، والوقت (time).'],
+      explain: 'الإتمام إشارة بتبعتها الموديول؛ الدرجة رقم منفصل؛ الوقت سجل تالت. كل واحدة بتتقرأ لوحدها.'
+    },
+    /* ===== مهام المراجعة: نفس المفهوم بس بصيغة مختلفة ===== */
+    {
+      id: 'r1', concept: 'c1', kind: 'mcq', phase: 'review',
+      prompt: 'هدف: «الموظف يطبّق خطوات التحقق قبل فتح أي مرفق». إيه اللي ناقص فيه؟',
+      options: [
+        { text: 'الفعل «يطبّق» مش واضح', correct: false, why: '«يطبّق» فعل ملاحَظ ومقبول. المشكلة مش هنا.', tag: 'تشخيص غلط للفعل' },
+        { text: 'شرط القياس: كام موقف ونسبة نجاح قد إيه', correct: true, why: 'الهدف فيه فعل واضح، لكن من غير شرط قياس مش هتعرف تقيسه. زوّد: «في ٤ مواقف من ٥».' },
+        { text: 'الجمهور مش محدد', correct: false, why: '«الموظف» حدد الجمهور. الناقص هو شرط القياس.', tag: 'تشخيص غلط' }
+      ],
+      hints: ['الفعل موجود والجمهور موجود. اللي ناقص هو الرقم اللي تقيس بيه.'],
+      explain: 'الهدف الجيد = فعل + شرط. هنا الفعل موجود والشرط ناقص.'
+    },
+    {
+      id: 'r2', concept: 'c2', kind: 'mcq', phase: 'review',
+      prompt: 'المتدرب اختار قرار غلط في التطبيق، والموديول كمّل على طول للشاشة اللي بعدها. إيه اللي ناقص؟',
+      options: [
+        { text: 'تغذية راجعة فورية تربط الغلط بالسبب', correct: true, why: 'من غير تغذية راجعة، الغلط بيمر ويبقى عادة. التغذية الراجعة هي اللي بتحوّل الغلط لتعلم.' },
+        { text: 'شاشة تانية بنفس المعلومة', correct: false, why: 'تكرار المعلومة مش بيعالج الغلط. المشكلة إن المتدرب معرفش ليه قراره غلط.', tag: 'خلط بين التكرار والتغذية الراجعة' },
+        { text: 'وقت أطول على الشاشة', correct: false, why: 'الوقت مش بيصلّح الفهم. لازم تفسير للقرار.', tag: 'خلط بين الوقت والتغذية الراجعة' }
+      ],
+      hints: ['فكر في اللي بيوصّل للمتدرب سبب إن قراره غلط، مش مجرد إنه غلط.'],
+      explain: 'كل تطبيق لازم يتبعه تغذية راجعة تفسّر القرار.'
+    },
+    {
+      id: 'r3', concept: 'c3', kind: 'mcq', phase: 'review',
+      prompt: 'موديول توعية لموظفين مشغولين، ٥ دقايق، والهدف إنهم يغيّروا سلوكهم مع الإيميلات المشبوهة. أفضل تصميم؟',
+      options: [
+        { text: '١٠ شرائح نصية فيها كل أنواع التصيّد', correct: false, why: 'الهدف سلوك، والنص الطويل مش بيغيّر سلوك. وفي ٥ دقايق مش هيتقري.', tag: 'محتوى مكان التطبيق' },
+        { text: '٣ مواقف قرار قصيرة، كل واحد بتغذية راجعة', correct: true, why: 'الهدف سلوك في موقف، فالتفاعل لازم يكون قرار في موقف. والـ٣ مواقف بتناسب ٥ دقايق.' },
+        { text: 'اختبار نهائي ٢٠ سؤال', correct: false, why: 'الاختبار بيقيس بعد التعلم، ومش بيعلّم. ومن غير تطبيق قبله بيقيس حظ مش فهم.', tag: 'تقييم مكان تعليم' }
+      ],
+      hints: ['اسأل: الهدف معرفة ولا سلوك؟ لو سلوك، التفاعل لازم يكون موقف بياخد فيه قرار.'],
+      explain: 'نوع التفاعل يتبع نوع الهدف: معرفة ← سؤال، سلوك ← قرار في موقف.'
+    },
+    {
+      id: 'r4', concept: 'c4', kind: 'mcq', phase: 'review',
+      prompt: 'قبل ما تغلّف الموديول SCORM، إيه أهم حاجة تتحدد؟',
+      options: [
+        { text: 'إصدار SCORM اللي المنصة بتدعمه وإعدادات التتبّع', correct: true, why: 'التغليف لازم يطابق المنصة: 1.2 أو 2004، وإيه اللي بيتبعت (إتمام، درجة، وقت). لو غلط، الموديول بيرفع ومش بيتتبع.' },
+        { text: 'لون الواجهة والخطوط', correct: false, why: 'مهم للتصميم، بس مش بيأثر على الرفع والتتبّع.', tag: 'خلط بين التصميم والتغليف' },
+        { text: 'عدد الشاشات', correct: false, why: 'عدد الشاشات قرار تصميمي، ومش شرط في التغليف.', tag: 'خلط بين التصميم والتغليف' }
+      ],
+      hints: ['التغليف اتفاق بين الموديول والمنصة. إيه اللي لازم يتفقوا عليه؟'],
+      explain: 'الإصدار وإعدادات التتبّع بيتحددوا قبل التغليف، وبيتختبروا برفع تجريبي.'
+    }
+  ];
+
+  root.DATA = { CONCEPTS: CONCEPTS, LESSONS: LESSONS, TASKS: TASKS };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ===== tutor.js ===== */
+/* tutor.js — محرّك التدريس التكيّفي: تشخيص الغلط، تلميح قبل الإجابة، خطة مراجعة مبنية على تعثّر المتدرب */
+(function (root) {
+  'use strict';
+  var D = root.DATA;
+  var TASKS = D.TASKS;
+
+  function taskById(id) { return TASKS.filter(function (t) { return t.id === id; })[0]; }
+
+  function fresh() {
+    var concepts = {};
+    D.CONCEPTS.forEach(function (c) { concepts[c.id] = { seen: 0, wrong: 0, hints: 0, fixed: false, revealed: false }; });
+    return {
+      phase: 'intro', queue: [], qi: 0, concepts: concepts,
+      attempts: {}, hintIdx: {}, log: [], mainWrong: {}, reviewQueue: []
+    };
+  }
+
+  function start() {
+    var s = fresh();
+    s.phase = 'task';
+    s.queue = TASKS.filter(function (t) { return t.phase === 'main'; }).map(function (t) { return t.id; });
+    s.qi = 0;
+    s.log.push({ kind: 'start', text: 'خطة البداية: ٤ مهام، واحدة لكل مفهوم. المسار هيتغيّر حسب إجاباتك.' });
+    return s;
+  }
+
+  function current(s) {
+    var id = s.queue[s.qi];
+    return id ? taskById(id) : null;
+  }
+
+  function conceptOf(t) { return s0(t); }
+  function s0(t) { return t.concept; }
+
+  function hint(s) {
+    var t = current(s);
+    if (!t) return null;
+    var i = s.hintIdx[t.id] || 0;
+    var list = t.hints || [];
+    var text = list[Math.min(i, list.length - 1)];
+    s.hintIdx[t.id] = i + 1;
+    s.concepts[t.concept].hints++;
+    s.log.push({ kind: 'hint', text: 'استخدمت تلميح في «' + labelOf(t.concept) + '» — هيتحسب في خطة المراجعة.' });
+    return text;
+  }
+
+  function labelOf(cid) {
+    var c = D.CONCEPTS.filter(function (x) { return x.id === cid; })[0];
+    return c ? c.short : cid;
+  }
+
+  function isCorrect(t, payload) {
+    if (t.kind === 'mcq') return !!t.options[payload] && t.options[payload].correct === true;
+    if (t.kind === 'order') return t.items.every(function (_, i) { return payload[i] === i; });
+    if (t.kind === 'classify') return t.items.every(function (it, i) { return payload[i] === it.answer; });
+    return false;
+  }
+
+  /* تشخيص الغلط: بيرجع رسالة محددة حسب نوع الغلط */
+  function diagnose(t, payload) {
+    if (t.kind === 'mcq') {
+      var o = t.options[payload];
+      if (!o) return 'مفيش اختيار واضح. اختار واحدة من الإجابات.';
+      return o.why + (o.tag ? ' (التعثّر هنا: ' + o.tag + ')' : '');
+    }
+    if (t.kind === 'order') {
+      for (var i = 0; i < t.items.length; i++) {
+        if (payload[i] !== i) return 'العنصر «' + t.items[payload[i]] + '» في المكان رقم ' + (i + 1) + '، ومكانه الصح مش هنا.';
+      }
+      return 'الترتيب لسه مش مظبوط.';
+    }
+    if (t.kind === 'classify') {
+      var bad = [];
+      t.items.forEach(function (it, i) { if (payload[i] !== it.answer) bad.push(it.text); });
+      return 'اتصنّف غلط: ' + bad.join(' / ') + '.';
+    }
+    return 'الإجابة مش مظبوطة.';
+  }
+
+  function correctText(t) {
+    if (t.kind === 'mcq') {
+      var c = t.options.filter(function (o) { return o.correct; })[0];
+      return c ? c.text : '';
+    }
+    if (t.kind === 'order') return t.items.join(' ← ');
+    if (t.kind === 'classify') {
+      return t.items.map(function (it) { return t.buckets[it.answer] + ': ' + it.text; }).join(' | ');
+    }
+    return '';
+  }
+
+  /* إرسال إجابة. بترجع {verdict, messages, retry, done} */
+  function submit(s, payload) {
+    var t = current(s);
+    if (!t) return { verdict: 'none', messages: [], retry: false, done: true };
+    var c = s.concepts[t.concept];
+    var att = s.attempts[t.id] || 0;
+    var ok = isCorrect(t, payload);
+    var msgs = [];
+
+    if (ok) {
+      c.seen++;
+      if (s.phase === 'review') {
+        msgs.push({ kind: 'ok', title: 'صح في المراجعة', body: 'المفهوم «' + labelOf(t.concept) + '» اتثبت في مهمة مختلفة عن الأولى.' });
+      } else if (att === 0 && (c.hints === 0)) {
+        msgs.push({ kind: 'ok', title: 'صح من أول مرة', body: 'المفهوم «' + labelOf(t.concept) + '» اتقن.' });
+      } else {
+        msgs.push({ kind: 'ok', title: 'صح', body: att > 0 ? 'وصلت للإجابة بعد محاولة.' : 'صح، بس كنت محتاج تلميح — هيتحسب في المراجعة.' });
+      }
+      if (s.phase === 'review') { c.fixed = true; }
+      msgs.push({ kind: 'note', title: 'ليه', body: t.explain });
+      s.attempts[t.id] = att + 1;
+      return { verdict: 'correct', messages: msgs, retry: false, done: true };
+    }
+
+    c.seen++;
+    c.wrong++;
+    s.attempts[t.id] = att + 1;
+    msgs.push({ kind: 'bad', title: 'مش ده', body: diagnose(t, payload) });
+    var diagText = 'تعثّر في «' + labelOf(t.concept) + '»: ' + (t.kind === 'mcq' && t.options[payload] && t.options[payload].tag ? t.options[payload].tag : 'إجابة غير صحيحة');
+    var last = s.log[s.log.length - 1];
+    if (!last || last.text !== diagText) s.log.push({ kind: 'diag', text: diagText });
+
+    if (att === 0) {
+      msgs.push({ kind: 'hint', title: 'قبل ما تجرب تاني', body: (t.hints && t.hints[0]) || 'راجع السؤال بهدوء.' });
+      return { verdict: 'wrong', messages: msgs, retry: true, done: false };
+    }
+    c.revealed = true;
+    msgs.push({ kind: 'reveal', title: 'الإجابة الصح', body: correctText(t) });
+    msgs.push({ kind: 'note', title: 'ليه', body: t.explain });
+    return { verdict: 'reveal', messages: msgs, retry: false, done: true };
+  }
+
+  function statusOf(s, cid) {
+    var c = s.concepts[cid];
+    if (!c || c.seen === 0) return 'untouched';
+    if (c.wrong === 0 && c.hints === 0) return 'mastered';
+    if (c.fixed) return 'recovered';
+    return c.wrong >= 2 ? 'weak' : 'shaky';
+  }
+
+  /* بعد ما المتدرب يخلص المهمة الحالية: نكمّل، ولو خلصنا الأساسي نبني خطة المراجعة */
+  function advance(s) {
+    s.qi++;
+    if (s.qi < s.queue.length) return { phase: s.phase, finished: false };
+
+    if (s.phase === 'task') {
+      var revisit = [];
+      var skipped = [];
+      D.CONCEPTS.forEach(function (c) {
+        var st = statusOf(s, c.id);
+        if (st === 'mastered') skipped.push(c.short);
+        else if (st !== 'untouched') revisit.push(c.id);
+      });
+      var reviewTasks = TASKS.filter(function (t) {
+        return t.phase === 'review' && revisit.indexOf(t.concept) >= 0;
+      }).map(function (t) { return t.id; });
+
+      s.log.push({
+        kind: 'plan',
+        text: skipped.length
+          ? 'تخطّيت مراجعة: ' + skipped.join('، ') + ' (اتقنت من غير تلميح).'
+          : 'مفيش مفهوم اتقن من أول مرة، فهنراجع الأربعة.'
+      });
+      if (reviewTasks.length) {
+        s.log.push({ kind: 'plan', text: 'هتراجع: ' + revisit.map(labelOf).join('، ') + ' — بمهمة مختلفة عن الأولى.' });
+        s.phase = 'review';
+        s.queue = s.queue.concat(reviewTasks);
+        s.reviewQueue = reviewTasks;
+        return { phase: 'review', finished: false };
+      }
+      s.phase = 'done';
+      return { phase: 'done', finished: true };
+    }
+
+    if (s.phase === 'review') {
+      s.phase = 'done';
+      return { phase: 'done', finished: true };
+    }
+    return { phase: s.phase, finished: true };
+  }
+
+  function report(s) {
+    var rows = D.CONCEPTS.map(function (c) {
+      return { id: c.id, title: c.title, status: statusOf(s, c.id), wrong: s.concepts[c.id].wrong, hints: s.concepts[c.id].hints };
+    });
+    var weak = rows.filter(function (r) { return r.status === 'weak' || r.status === 'shaky'; });
+    var recovered = rows.filter(function (r) { return r.status === 'recovered'; });
+    var rec;
+    if (weak.length) {
+      rec = 'التوصية: ابدأ بـ«' + weak[0].title + '» في أول تطبيق عملي، وحط له تطبيق بتغذية راجعة قبل أي محتوى جديد.';
+    } else if (recovered.length) {
+      rec = 'الأربعة اتقنوا، بس «' + recovered.map(function (r) { return r.title; }).join('» و«') +
+        '» احتاجوا مراجعة — ابدأ بيهم في أول تطبيق عملي بدل ما تفترض إنهم راسخين.';
+    } else {
+      rec = 'مستوى ثابت على الأربعة من أول مرة. الخطوة الجاية: ابنِ موديول كامل بالبنية دي واختبره على ٣ متدربين.';
+    }
+    return { rows: rows, recommendation: rec, log: s.log.slice() };
+  }
+
+  root.Tutor = {
+    fresh: fresh, start: start, current: current, submit: submit, hint: hint,
+    advance: advance, statusOf: statusOf, report: report, labelOf: labelOf
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* ===== ui2.js ===== */
+/* ui2.js — واجهة المدرّس التكيّفي: درس قصير قبل كل مهمة، تلميح، تغذية راجعة، خريطة مفاهيم، سجل تكيّف */
+(function () {
+  'use strict';
+  var D = window.DATA, T = window.Tutor;
+  var s = T.fresh();
+  var seenLesson = {};
+  var answered = null;   // إجابة المتدرب الحالية
+  var feedbackLocked = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage'), side = $('concepts'), logEl = $('log'), phaseEl = $('phase-badge');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function renderConcepts() {
+    side.innerHTML = '';
+    D.CONCEPTS.forEach(function (c) {
+      var st = T.statusOf(s, c.id);
+      var li = el('li', 'concept ' + st);
+      li.appendChild(el('span', 'mark', st === 'mastered' || st === 'recovered' ? '✓' : (st === 'untouched' ? '·' : '!')));
+      var b = el('span', 'cbody');
+      b.appendChild(el('b', null, c.title));
+      var label = { untouched: 'لسه', mastered: 'اتقن من أول مرة', recovered: 'اتثبت بعد المراجعة', shaky: 'محتاج مراجعة', weak: 'ضعيف — هيرجع له' }[st];
+      b.appendChild(el('span', 'cstate', label));
+      li.appendChild(b);
+      side.appendChild(li);
+    });
+  }
+
+  function renderLog() {
+    logEl.innerHTML = '';
+    s.log.slice().reverse().forEach(function (l) {
+      var li = el('li', 'logrow ' + l.kind);
+      li.textContent = l.text;
+      logEl.appendChild(li);
+    });
+  }
+
+  function setPhase() {
+    var txt = s.phase === 'review' ? 'مرحلة المراجعة' : (s.phase === 'done' ? 'خلصت' : 'التعلّم');
+    phaseEl.textContent = txt;
+    phaseEl.className = 'phase ' + s.phase;
+  }
+
+  function intro() {
+    stage.innerHTML = '';
+    var box = el('div', 'card pad');
+    box.appendChild(el('h2', null, 'إزاي الموديول ده بيشتغل'));
+    var p = el('p', 'lead', 'المدرّس بيمشي معاك ٤ مفاهيم، وبعد كل شرح بيحطك في مهمة. لو غلطت، بيقولك ليه غلط ويديك تلميح قبل ما تجرب تاني. ولو احتجت تلميح أو غلطت، بيرجع للمفهوم ده في مرحلة مراجعة بمهمة مختلفة — واللي اتقنته من أول مرة بيتخطى.');
+    box.appendChild(p);
+    var ul = el('ul', 'facts');
+    ['٤ مفاهيم · ٤ مهام أساسية', 'مراجعة تلقائية للمفاهيم اللي تعثّرت فيها', 'خريطة مفاهيم وسجل قرارات بيتحدثوا مع كل خطوة'].forEach(function (t) {
+      ul.appendChild(el('li', null, t));
+    });
+    box.appendChild(ul);
+    var b = el('button', 'btn primary big', 'ابدأ الموديول');
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      s = T.start();
+      renderConcepts(); renderLog(); setPhase(); step();
+    });
+    box.appendChild(b);
+    stage.appendChild(box);
+  }
+
+  function lessonCard(concept, next) {
+    var box = el('div', 'card pad lesson');
+    box.appendChild(el('span', 'tag', 'شرح سريع'));
+    box.appendChild(el('h2', null, D.CONCEPTS.filter(function (c) { return c.id === concept; })[0].title));
+    box.appendChild(el('p', 'lead', D.LESSONS[concept]));
+    var b = el('button', 'btn primary', 'يلا نجرب');
+    b.type = 'button';
+    b.addEventListener('click', next);
+    box.appendChild(b);
+    stage.appendChild(box);
+  }
+
+  function step() {
+    setPhase();
+    if (s.phase === 'done') return finish();
+    var t = T.current(s);
+    if (!t) return finish();
+    if (!seenLesson[t.concept]) {
+      stage.innerHTML = '';
+      return lessonCard(t.concept, function () {
+        seenLesson[t.concept] = true;
+        step();
+      });
+    }
+    renderTask(t);
+  }
+
+  function renderTask(t) {
+    stage.innerHTML = '';
+    if (s.phase === 'review') {
+      var banner = el('div', 'banner', 'مرحلة المراجعة: المهمة دي اتختارت لأنك تعثّرت في «' + T.labelOf(t.concept) + '». صيغتها مختلفة عن الأولى.');
+      stage.appendChild(banner);
+    }
+    var box = el('div', 'card pad');
+    box.appendChild(el('span', 'tag', 'مهمة · ' + T.labelOf(t.concept)));
+    box.appendChild(el('h2', null, t.prompt));
+
+    answered = t.kind === 'order' ? t.items.map(function (_, i) { return i; })
+      : t.kind === 'classify' ? t.items.map(function () { return null; })
+      : null;
+
+    if (t.kind === 'mcq') {
+      var list = el('div', 'options');
+      t.options.forEach(function (o, i) {
+        var b = el('button', 'option');
+        b.type = 'button';
+        b.setAttribute('data-i', i);
+        b.appendChild(el('span', 'oi', String(i + 1)));
+        b.appendChild(el('span', 'ot', o.text));
+        b.addEventListener('click', function () {
+          if (feedbackLocked) return;
+          Array.prototype.forEach.call(list.children, function (c) { c.classList.remove('sel'); });
+          b.classList.add('sel');
+          answered = i;
+        });
+        list.appendChild(b);
+      });
+      box.appendChild(list);
+    }
+
+    if (t.kind === 'order') {
+      var ol = el('ol', 'ordering');
+      function paintOrder() {
+        ol.innerHTML = '';
+        answered.forEach(function (idx, pos) {
+          var li = el('li');
+          li.appendChild(el('span', 'pos', String(pos + 1)));
+          li.appendChild(el('span', 'otext', t.items[idx]));
+          var up = el('button', 'mini', '▲'); up.type = 'button';
+          var dn = el('button', 'mini', '▼'); dn.type = 'button';
+          up.setAttribute('aria-label', 'حرّك لفوق');
+          dn.setAttribute('aria-label', 'حرّك لتحت');
+          up.addEventListener('click', function () {
+            if (feedbackLocked || pos === 0) return;
+            var tmp = answered[pos - 1]; answered[pos - 1] = answered[pos]; answered[pos] = tmp; paintOrder();
+          });
+          dn.addEventListener('click', function () {
+            if (feedbackLocked || pos === answered.length - 1) return;
+            var tmp = answered[pos + 1]; answered[pos + 1] = answered[pos]; answered[pos] = tmp; paintOrder();
+          });
+          li.appendChild(up); li.appendChild(dn);
+          ol.appendChild(li);
+        });
+      }
+      paintOrder();
+      box.appendChild(ol);
+    }
+
+    if (t.kind === 'classify') {
+      var wrap = el('div', 'classify');
+      t.items.forEach(function (it, i) {
+        var row = el('div', 'crow');
+        row.appendChild(el('div', 'ctext', it.text));
+        var bg = el('div', 'buckets');
+        t.buckets.forEach(function (b, bi) {
+          var btn = el('button', 'bucket', b);
+          btn.type = 'button';
+          btn.addEventListener('click', function () {
+            if (feedbackLocked) return;
+            Array.prototype.forEach.call(bg.children, function (c) { c.classList.remove('sel'); });
+            btn.classList.add('sel');
+            answered[i] = bi;
+          });
+          bg.appendChild(btn);
+        });
+        row.appendChild(bg);
+        wrap.appendChild(row);
+      });
+      box.appendChild(wrap);
+    }
+
+    var bar = el('div', 'bar');
+    var hintBtn = el('button', 'btn ghost', 'تلميح');
+    hintBtn.type = 'button';
+    hintBtn.id = 'hint-btn';
+    hintBtn.addEventListener('click', function () {
+      if (feedbackLocked) return;
+      var h = T.hint(s);
+      var hb = $('hintbox');
+      hb.textContent = '💡 ' + h;
+      hb.classList.add('show');
+      hintBtn.disabled = true;
+      renderConcepts(); renderLog();
+    });
+    var submit = el('button', 'btn primary', 'تأكيد الإجابة');
+    submit.type = 'button';
+    submit.id = 'submit-btn';
+    submit.addEventListener('click', function () {
+      if (feedbackLocked) return;
+      if (t.kind === 'classify' && answered.some(function (x) { return x === null; })) {
+        var hb = $('hintbox');
+        hb.textContent = 'صنّف كل العناصر الأول، وبعدين أكّد.';
+        hb.classList.add('show');
+        return;
+      }
+      if (t.kind === 'mcq' && answered === null) {
+        var hb2 = $('hintbox');
+        hb2.textContent = 'اختار إجابة الأول.';
+        hb2.classList.add('show');
+        return;
+      }
+      var r = T.submit(s, answered);
+      showFeedback(t, r);
+    });
+    bar.appendChild(hintBtn);
+    bar.appendChild(submit);
+    box.appendChild(bar);
+
+    var hintbox = el('div', 'hintbox');
+    hintbox.id = 'hintbox';
+    box.appendChild(hintbox);
+
+    stage.appendChild(box);
+  }
+
+  function showFeedback(t, r) {
+    feedbackLocked = true;
+    var old = $('feedback');
+    if (old) old.remove();
+    var box = el('div', 'card pad feedback');
+    box.id = 'feedback';
+    r.messages.forEach(function (m) {
+      var row = el('div', 'fb ' + m.kind);
+      row.appendChild(el('b', null, m.title));
+      row.appendChild(el('span', null, m.body));
+      box.appendChild(row);
+    });
+
+    var bar = el('div', 'bar');
+    if (r.retry) {
+      var again = el('button', 'btn primary', 'جرّب تاني');
+      again.type = 'button';
+      again.addEventListener('click', function () {
+        feedbackLocked = false;
+        box.remove();
+        renderTask(t);
+        var hb = $('hintbox');
+        hb.textContent = 'المحاولة التانية: الإجابات اللي جربتها اتشالت.';
+        hb.classList.add('show');
+      });
+      bar.appendChild(again);
+    } else {
+      var next = el('button', 'btn primary', 'كمّل');
+      next.type = 'button';
+      next.addEventListener('click', function () {
+        feedbackLocked = false;
+        T.advance(s);
+        renderConcepts(); renderLog(); setPhase();
+        step();
+      });
+      bar.appendChild(next);
+    }
+    box.appendChild(bar);
+    stage.appendChild(box);
+    if (typeof box.scrollIntoView === 'function') { try { box.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    renderConcepts(); renderLog();
+  }
+
+  function finish() {
+    var rep = T.report(s);
+    stage.innerHTML = '';
+    var box = el('div', 'card pad final');
+    box.appendChild(el('span', 'tag', 'تقرير المتدرب'));
+    box.appendChild(el('h2', null, 'خلصت الموديول — ده اللي المدرّس لاحظه'));
+    var tbl = el('div', 'report');
+    rep.rows.forEach(function (r) {
+      var row = el('div', 'rrow ' + r.status);
+      row.appendChild(el('span', 'rname', r.title));
+      var lab = { mastered: 'اتقن من أول مرة', recovered: 'اتثبت بعد المراجعة', shaky: 'محتاج مراجعة', weak: 'لسه ضعيف', untouched: 'متناولش' }[r.status];
+      row.appendChild(el('span', 'rstate', lab));
+      row.appendChild(el('span', 'rmeta', 'غلط ' + r.wrong + ' · تلميحات ' + r.hints));
+      tbl.appendChild(row);
+    });
+    box.appendChild(tbl);
+    box.appendChild(el('p', 'rec', rep.recommendation));
+
+    var bar = el('div', 'bar');
+    var again = el('button', 'btn primary', 'ابدأ من جديد');
+    again.type = 'button';
+    again.addEventListener('click', function () {
+      s = T.fresh(); seenLesson = {}; feedbackLocked = false;
+      renderConcepts(); renderLog(); setPhase(); intro();
+    });
+    bar.appendChild(again);
+    box.appendChild(bar);
+    stage.appendChild(box);
+    renderConcepts(); renderLog(); setPhase();
+  }
+
+  intro();
+  renderConcepts();
+  renderLog();
+})();
+
+</script>
+</body>
+</html>
